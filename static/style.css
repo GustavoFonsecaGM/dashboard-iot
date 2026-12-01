@@ -1,0 +1,290 @@
+/* ------------------------------------------------------------ Fontes (locais, funcionam sem internet) */
+@font-face { font-family: "IBM Plex Sans"; src: url("fontes/plex-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fontes/plex-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("fontes/plex-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fontes/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fontes/plex-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* ------------------------------------------------------------ Cores dos dois temas */
+:root,
+[data-tema="escuro"] {
+  --fundo: #111217;
+  --painel: #181B1F;
+  --borda: #2A2D33;
+  --linha: #22252B;
+  --texto: #D8D9DD;
+  --titulo: #C7C9CE;
+  --suave: #8E929B;
+  --botao: #22252B;
+  --botao-borda: #353941;
+  --grade: #24272D;
+  --visor: #0B0C0E;
+  --chip: rgba(255, 255, 255, 0.07);
+  --verde: #73BF69;
+  --verde-veu: rgba(115, 191, 105, 0.14);
+  --laranja: #FF9830;
+  --laranja-veu: rgba(255, 152, 48, 0.14);
+  --cinza: #6C7079;
+  --cinza-veu: rgba(108, 112, 121, 0.12);
+  --azul: #5794F2;
+  --azul-veu: rgba(87, 148, 242, 0.10);
+  --agua: #7FA9F5;
+  --sol: #F2B64C;
+  color-scheme: dark;
+}
+[data-tema="claro"] {
+  --fundo: #F4F5F5;
+  --painel: #FFFFFF;
+  --borda: #DCDEE1;
+  --linha: #ECEEF0;
+  --texto: #24292E;
+  --titulo: #3A3F45;
+  --suave: #646A72;
+  --botao: #FFFFFF;
+  --botao-borda: #CDD1D6;
+  --grade: #E6E8EB;
+  --visor: #EEF0F2;
+  --chip: #F0F2F4;
+  --verde: #2E7D32;
+  --verde-veu: rgba(46, 125, 50, 0.10);
+  --laranja: #C4580D;
+  --laranja-veu: rgba(196, 88, 13, 0.10);
+  --cinza: #8A9099;
+  --cinza-veu: rgba(138, 144, 153, 0.12);
+  --azul: #1F62E0;
+  --azul-veu: rgba(31, 98, 224, 0.07);
+  --agua: #2F6FC8;
+  --sol: #B7791F;
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------ Base */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p, dl, dd, ol { margin: 0; }
+ol { padding: 0; list-style: none; }
+code, .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------ Barra do topo */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--painel);
+  border-bottom: 1px solid var(--borda);
+}
+.trilha { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.trilha h1 { font-size: 15px; font-weight: 500; }
+.logo { width: 22px; height: 22px; border-radius: 5px; background: #FF9830; }
+.suave { color: var(--suave); }
+.barra-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  color: var(--titulo);
+  white-space: nowrap;
+}
+.conexao .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--cinza); }
+.conexao[data-estado="conectado"] .ponto { background: var(--verde); }
+.conexao[data-estado="desconectado"] { color: var(--laranja); border-color: var(--laranja); }
+.conexao[data-estado="desconectado"] .ponto { background: var(--laranja); }
+.botao-tema { background: var(--botao); border-color: var(--botao-borda); cursor: pointer; }
+.botao-tema:hover { border-color: var(--suave); }
+.botao-tema svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-tema="escuro"] .icone-lua,
+[data-tema="claro"] .icone-sol { display: none; }
+
+.aviso {
+  margin: 16px 20px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--laranja);
+  border-radius: 4px;
+  color: var(--laranja);
+}
+
+/* ------------------------------------------------------------ Estrutura */
+.conteudo { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; }
+.linha { display: flex; flex-wrap: wrap; gap: 12px; }
+.painel {
+  min-width: 0;
+  padding: 10px 14px 14px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+}
+.painel h2 { font-size: 14px; font-weight: 500; color: var(--titulo); }
+.painel-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.painel-nota { font-size: 13px; color: var(--suave); }
+
+/* ------------------------------------------------------------ Cartões dos cômodos */
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.cartao {
+  position: relative;
+  height: 156px;
+  padding: 10px 12px;
+  overflow: hidden;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+}
+.cartao-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cartao-nome { font-size: 14px; font-weight: 500; color: var(--titulo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cartao-status { font-size: 12px; color: var(--suave); white-space: nowrap; }
+.cartao[data-status="offline"] .cartao-status { color: var(--laranja); }
+.cartao.botao-apertado .cartao-status { color: var(--azul); font-weight: 500; }
+
+.cartao-valor {
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--verde);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cartao[data-calor="quente"] .cartao-valor { color: var(--laranja); }
+.cartao[data-status="offline"] .cartao-valor,
+.cartao[data-status="aguardando"] .cartao-valor,
+.cartao-valor.antigo { color: var(--cinza); }
+.cartao-valor.cru { font-size: 22px; }
+
+.chips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cartao[data-status="offline"] .chips { opacity: 0.55; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.chip svg { width: 14px; height: 14px; fill: none; stroke-width: 2; stroke-linecap: round; }
+.icone-agua { stroke: var(--agua); }
+.icone-luz { stroke: var(--sol); }
+
+.cartao-grafico { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px; }
+.grafico-linha { fill: none; stroke: var(--verde); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.grafico-area { fill: var(--verde-veu); }
+.cartao[data-calor="quente"] .grafico-linha { stroke: var(--laranja); }
+.cartao[data-calor="quente"] .grafico-area { fill: var(--laranja-veu); }
+.cartao[data-status="offline"] .grafico-linha { stroke: var(--cinza); }
+.cartao[data-status="offline"] .grafico-area { fill: var(--cinza-veu); }
+
+/* ------------------------------------------------------------ Câmera */
+.camera { flex: 3 1 560px; display: flex; flex-direction: column; gap: 14px; }
+.visor {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  background: var(--visor);
+  border: 1px solid var(--grade);
+  border-radius: 3px;
+}
+.visor-grade, .visor-centro { position: absolute; }
+.visor-grade.v1, .visor-grade.v3 { top: 0; bottom: 0; border-left: 1px solid var(--grade); }
+.visor-grade.v1 { left: 25%; }
+.visor-grade.v3 { left: 75%; }
+.visor-grade.h1, .visor-grade.h3 { left: 0; right: 0; border-top: 1px solid var(--grade); }
+.visor-grade.h1 { top: 25%; }
+.visor-grade.h3 { top: 75%; }
+.visor-centro.vertical { left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--botao-borda); }
+.visor-centro.horizontal { top: 50%; left: 0; right: 0; border-top: 1px dashed var(--botao-borda); }
+.visor-marca { position: absolute; font-size: 12px; color: var(--suave); }
+.m-esquerda { left: 10px; top: calc(50% + 6px); }
+.m-direita { right: 10px; top: calc(50% + 6px); }
+.m-cima { left: calc(50% + 8px); top: 8px; }
+.m-baixo { left: calc(50% + 8px); bottom: 8px; }
+.enquadramento {
+  position: absolute;
+  left: 33.5%;
+  top: 31%;
+  width: 33%;
+  height: 38%;
+  border: 2px solid var(--azul);
+  background: var(--azul-veu);
+  transition: left 0.35s ease, top 0.35s ease;
+}
+.mira { position: absolute; left: 50%; top: 50%; }
+.mira::before, .mira::after { content: ""; position: absolute; background: var(--azul); }
+.mira::before { left: -7px; top: -1px; width: 14px; height: 2px; }
+.mira::after { left: -1px; top: -7px; width: 2px; height: 14px; }
+
+.cam-leituras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cam-leituras dt { font-size: 13px; color: var(--suave); }
+.cam-valor { display: block; margin-top: 2px; font-family: "IBM Plex Mono", monospace; font-size: 26px; }
+.cam-nota { display: block; margin-top: 2px; font-size: 13px; color: var(--suave); }
+
+/* ------------------------------------------------------------ Atividade recente */
+.atividade { flex: 2 1 380px; display: flex; flex-direction: column; }
+.atividade .painel-topo { margin-bottom: 4px; }
+.vazio { padding-top: 8px; color: var(--suave); line-height: 1.5; }
+.eventos { flex: 1 1 0; min-height: 200px; max-height: 440px; overflow-y: auto; }
+.evento { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--linha); }
+.evento-ponto { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--cor-evento); }
+.evento-corpo { flex: 1; min-width: 0; }
+.evento-texto { font-size: 14px; line-height: 1.35; }
+.evento-vezes { color: var(--suave); }
+.evento-detalhe { display: block; margin-top: 3px; font-size: 12px; color: var(--suave); overflow-wrap: anywhere; }
+.evento-meta { margin-top: 2px; font-size: 12px; color: var(--suave); }
+.evento-tipo { margin-right: 8px; color: var(--cor-evento); }
+.evento[data-tipo="camera"], .evento[data-tipo="botao"] { --cor-evento: var(--azul); }
+.evento[data-tipo="movimento"] { --cor-evento: var(--verde); }
+.evento[data-tipo="fora"] { --cor-evento: var(--laranja); }
+.evento[data-tipo="comodo"] { --cor-evento: var(--cinza); }
+
+/* ------------------------------------------------------------ Tabela */
+.tabela-painel { padding-bottom: 6px; }
+.tabela-painel h2 { margin-bottom: 6px; }
+.tabela-rolagem { overflow-x: auto; }
+table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; }
+thead th { padding: 7px 8px; border-bottom: 1px solid var(--borda); color: var(--suave); font-weight: 500; text-align: left; }
+tbody th, tbody td { padding: 9px 8px; border-bottom: 1px solid var(--linha); }
+tbody th { font-weight: 400; text-align: left; }
+tbody td { font-family: "IBM Plex Mono", monospace; }
+.num { text-align: right; }
+tbody tr[data-status="offline"],
+tbody tr[data-status="aguardando"] { color: var(--cinza); }
+.antigo { color: var(--cinza); }
+
+/* ------------------------------------------------------------ Rodapé */
+.rodape { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 0 20px 20px; font-size: 12px; color: var(--suave); }
+.rodape span, .rodape code { color: var(--titulo); }
+
+/* ------------------------------------------------------------ Telas menores e baixas */
+@media (max-height: 820px) {
+  .visor { height: 230px; }
+  .eventos { max-height: 360px; }
+}
+@media (max-width: 700px) {
+  .barra, .conteudo { padding-left: 12px; padding-right: 12px; }
+  .barra-acoes .pilula:not(.conexao):not(.botao-tema) { display: none; }
+  .visor { height: 220px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enquadramento { transition: none; }
+}

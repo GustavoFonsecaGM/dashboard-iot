@@ -1,0 +1,10 @@
+# Ambiente virtual do Python (cada máquina cria o seu)
+.venv/
+venv/
+
+# Arquivos gerados pelo Python
+__pycache__/
+*.pyc
+
+# Senhas e configurações locais, caso um dia usem broker privado
+.env

@@ -29,7 +29,8 @@ BASES = {
     "garagem": (21.0, 68, 90),
 }
 
-DIRECOES = ["cima", "baixo", "esquerda", "direita", "cima_direita", "baixo_esquerda"]
+# Igual ao joystick do grupo: manda a direção quando empurra e "centro" quando solta
+DIRECOES = ["cima", "baixo", "esquerda", "direita"]
 
 # Mensagens que os grupos poderiam mandar errado, para ver o painel "Fora do padrão"
 ERROS = [
@@ -52,8 +53,9 @@ def main():
                         help="segundos entre leituras de cada cômodo (padrão: 2)")
     parser.add_argument("--comodos", nargs="+", default=list(BASES), choices=list(BASES),
                         help="quais cômodos simular (padrão: todos)")
-    parser.add_argument("--camera", choices=["misto", "direcao", "joystick", "posicao", "nenhum"],
-                        default="misto", help="formato dos comandos da câmera (padrão: misto)")
+    parser.add_argument("--camera", choices=["direcao", "joystick", "posicao", "misto", "nenhum"],
+                        default="direcao",
+                        help="formato dos comandos da câmera (padrão: direcao, igual ao grupo do joystick)")
     parser.add_argument("--com-erros", action="store_true",
                         help="publica de vez em quando mensagens fora do padrão")
     args = parser.parse_args()
@@ -71,41 +73,43 @@ def main():
 
     temperaturas = {c: BASES[c][0] for c in args.comodos}
     inicio = time.time()
-    proxima_camera = time.time()
+    proxima_leitura = time.time()
+    proxima_camera = time.time() + 1
+    soltar_em = None          # quando o joystick simulado vai ser solto
+    formato_segurado = None
     proximo_erro = time.time() + 6
 
     try:
         while True:
             agora = time.time()
-            for comodo in args.comodos:
-                t_base, u_base, l_base = BASES[comodo]
-                # temperatura: passeio aleatório que volta devagar para a base
-                temperaturas[comodo] += random.uniform(-0.15, 0.15) + (t_base - temperaturas[comodo]) * 0.05
-                umidade = u_base + 4 * math.sin((agora - inicio) / 40) + random.uniform(-1, 1)
-                luz = max(0, l_base + l_base * 0.25 * math.sin((agora - inicio) / 25) + random.uniform(-15, 15))
-                tremor = 0.3 if random.random() < 0.015 else 0.02  # de vez em quando alguém esbarra no ESP32
-                acel = {"x": round(random.gauss(0, tremor), 3),
-                        "y": round(random.gauss(0, tremor), 3),
-                        "z": round(1 + random.gauss(0, tremor), 3)}
+            if agora >= proxima_leitura:
+                publicar_leituras(cliente, args, temperaturas, inicio, agora)
+                proxima_leitura = agora + args.intervalo
 
-                publicar(cliente, f"casa/{comodo}/sensor/temperatura", f"{temperaturas[comodo]:.1f}")
-                publicar(cliente, f"casa/{comodo}/sensor/umidade", f"{umidade:.1f}")
-                publicar(cliente, f"casa/{comodo}/sensor/luminosidade", f"{luz:.0f}")
-                publicar(cliente, f"casa/{comodo}/sensor/acelerometro", json.dumps(acel))
-                if random.random() < 0.005:  # de vez em quando alguém aperta o botão
-                    publicar(cliente, f"casa/{comodo}/sensor/botao", "1")
-
-            if args.camera != "nenhum" and agora >= proxima_camera:
-                formato = random.choice(["direcao", "joystick", "posicao"]) if args.camera == "misto" else args.camera
-                if formato == "direcao":
-                    conteudo = random.choice(DIRECOES)
-                elif formato == "joystick":
-                    conteudo = json.dumps({"x": round(random.uniform(-1, 1), 2), "y": round(random.uniform(-1, 1), 2)})
-                else:
-                    conteudo = json.dumps({"pan": random.randint(-80, 80), "tilt": random.randint(-35, 35)})
-                publicar(cliente, "camera/movimento", conteudo)
-                print(f"camera/movimento  {conteudo}")
-                proxima_camera = agora + random.uniform(1.5, 4)
+            if args.camera != "nenhum":
+                if soltar_em and agora >= soltar_em:
+                    conteudo = json.dumps({"x": 0, "y": 0}) if formato_segurado == "joystick" else "centro"
+                    publicar(cliente, "camera/movimento", conteudo)
+                    print(f"camera/movimento  {conteudo}  (joystick solto)")
+                    soltar_em = None
+                    proxima_camera = agora + random.uniform(1.5, 4)
+                elif not soltar_em and agora >= proxima_camera:
+                    formato = random.choice(["direcao", "joystick", "posicao"]) if args.camera == "misto" else args.camera
+                    if formato == "direcao" and random.random() < 0.15:
+                        conteudo = "botao"  # botão do joystick: câmera volta para o centro
+                        proxima_camera = agora + random.uniform(1.5, 4)
+                    elif formato == "direcao":
+                        conteudo = random.choice(DIRECOES)
+                        soltar_em = agora + random.uniform(0.6, 2.0)  # tempo segurando a alavanca
+                    elif formato == "joystick":
+                        conteudo = json.dumps({"x": round(random.uniform(-1, 1), 2), "y": round(random.uniform(-1, 1), 2)})
+                        soltar_em = agora + random.uniform(0.6, 2.0)
+                    else:
+                        conteudo = json.dumps({"pan": random.randint(-80, 80), "tilt": random.randint(-35, 35)})
+                        proxima_camera = agora + random.uniform(1.5, 4)
+                    formato_segurado = formato
+                    publicar(cliente, "camera/movimento", conteudo)
+                    print(f"camera/movimento  {conteudo}")
 
             if args.com_erros and agora >= proximo_erro:
                 topico, conteudo = random.choice(ERROS)
@@ -113,12 +117,33 @@ def main():
                 print(f"(fora do padrão) {topico}  {conteudo}")
                 proximo_erro = agora + random.uniform(6, 12)
 
-            time.sleep(args.intervalo)
+            time.sleep(0.1)
     except KeyboardInterrupt:
         print("\nSimulador encerrado.")
     finally:
         cliente.loop_stop()
         cliente.disconnect()
+
+
+def publicar_leituras(cliente, args, temperaturas, inicio, agora):
+    """Uma leitura de cada cômodo simulado."""
+    for comodo in args.comodos:
+        t_base, u_base, l_base = BASES[comodo]
+        # temperatura: passeio aleatório que volta devagar para a base
+        temperaturas[comodo] += random.uniform(-0.15, 0.15) + (t_base - temperaturas[comodo]) * 0.05
+        umidade = u_base + 4 * math.sin((agora - inicio) / 40) + random.uniform(-1, 1)
+        luz = max(0, l_base + l_base * 0.25 * math.sin((agora - inicio) / 25) + random.uniform(-15, 15))
+        tremor = 0.3 if random.random() < 0.015 else 0.02  # de vez em quando alguém esbarra no ESP32
+        acel = {"x": round(random.gauss(0, tremor), 3),
+                "y": round(random.gauss(0, tremor), 3),
+                "z": round(1 + random.gauss(0, tremor), 3)}
+
+        publicar(cliente, f"casa/{comodo}/sensor/temperatura", f"{temperaturas[comodo]:.1f}")
+        publicar(cliente, f"casa/{comodo}/sensor/umidade", f"{umidade:.1f}")
+        publicar(cliente, f"casa/{comodo}/sensor/luminosidade", f"{luz:.0f}")
+        publicar(cliente, f"casa/{comodo}/sensor/acelerometro", json.dumps(acel))
+        if random.random() < 0.005:  # de vez em quando alguém aperta o botão
+            publicar(cliente, f"casa/{comodo}/sensor/botao", "1")
 
 
 if __name__ == "__main__":

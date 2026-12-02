@@ -134,6 +134,7 @@ button { font: inherit; color: inherit; }
 .painel h2 { font-size: 14px; font-weight: 500; color: var(--titulo); }
 .painel-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .painel-nota { font-size: 13px; color: var(--suave); }
+.painel-nota.movendo { color: var(--azul); font-weight: 500; }
 
 /* ------------------------------------------------------------ Cartões dos cômodos */
 .cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
@@ -227,7 +228,7 @@ button { font: inherit; color: inherit; }
   height: 38%;
   border: 2px solid var(--azul);
   background: var(--azul-veu);
-  transition: left 0.35s ease, top 0.35s ease;
+  transition: left 1s linear, top 1s linear; /* a página atualiza a cada 1 s: o movimento fica contínuo */
 }
 .mira { position: absolute; left: 50%; top: 50%; }
 .mira::before, .mira::after { content: ""; position: absolute; background: var(--azul); }

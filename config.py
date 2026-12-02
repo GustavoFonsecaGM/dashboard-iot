@@ -107,7 +107,9 @@ LIMIAR_MOVIMENTO_G = 0.2
 # ---------------------------------------------------------------- Câmera (simulação)
 PAN_LIMITE = 90        # horizontal: graus para cada lado
 TILT_LIMITE = 45       # vertical: graus para cima e para baixo
-PASSO_GRAUS = 10       # quanto um comando "cima/baixo/esquerda/direita" move a câmera
+# O joystick manda "cima" quando a alavanca é empurrada e "centro" quando é solta.
+# Enquanto estiver empurrada, a câmera anda nesta velocidade.
+VELOCIDADE_CAMERA = float(os.getenv("VELOCIDADE_CAMERA", "30"))  # graus por segundo
 ZONA_MORTA = 0.12      # joystick: movimentos menores que isso (de -1 a 1) são ignorados
 INVERTER_Y = os.getenv("INVERTER_Y", "0") == "1"  # use 1 se "cima" no joystick mover a câmera para baixo
 

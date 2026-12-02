@@ -146,8 +146,11 @@ DIRECOES = {
     "esquerda": (-1, 0), "esq": (-1, 0), "left": (-1, 0), "oeste": (-1, 0),
     "direita": (1, 0), "dir": (1, 0), "right": (1, 0), "leste": (1, 0),
 }
-CENTRALIZAR = {"centro", "center", "centralizar", "reset", "home", "origem", "inicio"}
-PARADO = {"parar", "stop", "parado", "neutro", "idle", "nenhum", "none", "solto"}
+# "centro" é o joystick solto (a alavanca voltou ao meio): a câmera para onde está
+PARADO = {"centro", "center", "meio", "parar", "stop", "parado", "neutro", "idle", "nenhum", "none", "solto"}
+# O botão do joystick traz a câmera de volta para o centro (também aceita "reset")
+BOTAO = {"botao", "button", "clique", "click", "sw"}
+CENTRALIZAR = BOTAO | {"centralizar", "reset", "home", "origem", "inicio"}
 
 NOMES_DIRECAO = {(0, 1): "cima", (0, -1): "baixo", (-1, 0): "esquerda", (1, 0): "direita"}
 
@@ -183,10 +186,12 @@ def _eixo_do_joystick(valor):
 
 def _comando_por_texto(texto):
     chave = normalizar(texto)
+    if chave in BOTAO:
+        return {"tipo": "centro", "botao": True, "descricao": "Botão (voltar ao centro)"}
     if chave in CENTRALIZAR:
-        return {"tipo": "centro", "descricao": "Centralizar"}
+        return {"tipo": "centro", "descricao": "Voltar ao centro"}
     if chave in PARADO:
-        return {"tipo": "parado", "descricao": "Parado"}
+        return {"tipo": "parado", "descricao": "Joystick solto"}
     dx = dy = 0
     reconhecidas = []
     for parte in chave.split("_"):  # aceita "cima_direita", "para_cima", "up-left"...
@@ -204,7 +209,8 @@ def _comando_por_texto(texto):
 def interpretar_comando_camera(subtopico, valor):
     """
     Entende o comando do joystick. Formatos aceitos:
-      texto:  "cima", "baixo", "esquerda", "direita", "cima_direita", "centro"
+      texto:  "cima", "baixo", "esquerda", "direita", "cima_direita" (começa a mover),
+              "centro" (joystick solto: para), "botao" (volta a câmera para o centro)
       JSON:   {"x": 0.6, "y": -0.2}         eixos do joystick (-1..1 ou leitura do ADC)
               {"pan": 30, "tilt": -10}      posição em graus (também "horizontal"/"vertical")
               {"direcao": "cima"}           texto dentro do JSON

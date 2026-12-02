@@ -79,27 +79,28 @@ def _texto_camera(comando):
             return "A câmera se moveu pelo joystick"
         partes = []
         if comando["dy"] > 0:
-            partes.append("subiu")
+            partes.append("para cima")
         elif comando["dy"] < 0:
-            partes.append("desceu")
+            partes.append("para baixo")
         if comando["dx"] > 0:
-            partes.append("virou para a direita")
+            partes.append("para a direita")
         elif comando["dx"] < 0:
-            partes.append("virou para a esquerda")
-        return "A câmera " + " e ".join(partes)
+            partes.append("para a esquerda")
+        return "A câmera começou a se mover " + " e ".join(partes)
     if tipo == "absoluto":
         return f"A câmera foi para a {comando['descricao'].lower()}"
     if tipo == "centro":
-        return "A câmera voltou para o centro"
-    return None  # "parado" não vira evento, para não encher a lista
+        return "A câmera voltou para o centro" + (" (botão do joystick)" if comando.get("botao") else "")
+    return None  # joystick solto não vira evento, para não encher a lista
 
 
 class EstadoCasa:
     def __init__(self):
         self._lock = threading.Lock()
         self.comodos = {slug: _novo_comodo(slug, nome) for slug, nome in config.COMODOS.items()}
-        self.camera = {"pan": 0.0, "tilt": 0.0, "ultimo": None,
-                       "recebidos": 0, "historico": deque(maxlen=6)}
+        # vx e vy: para onde a câmera está andando agora (-1 a 1); 0 e 0 = parada
+        self.camera = {"pan": 0.0, "tilt": 0.0, "vx": 0.0, "vy": 0.0, "desde": time.time(),
+                       "ultimo": None, "recebidos": 0, "historico": deque(maxlen=6)}
         self.fora_do_padrao = deque(maxlen=config.MAX_FORA_DO_PADRAO)
         self.atividade = deque(maxlen=config.MAX_ATIVIDADE)
         self.conexao = {"conectado": False, "ja_conectou": False, "mensagem": "Conectando ao broker"}
@@ -241,8 +242,20 @@ class EstadoCasa:
         while historico and historico[0][0] < limite:
             historico.popleft()
 
+    def _andar_camera(self, agora):
+        """Move a câmera pelo tempo que passou desde a última conta, se ela estiver andando."""
+        cam = self.camera
+        passou = max(0.0, agora - cam["desde"])
+        cam["desde"] = agora
+        if cam["vx"] or cam["vy"]:
+            cam["pan"] += cam["vx"] * config.VELOCIDADE_CAMERA * passou
+            cam["tilt"] += cam["vy"] * config.VELOCIDADE_CAMERA * passou
+            cam["pan"] = max(-config.PAN_LIMITE, min(config.PAN_LIMITE, cam["pan"]))
+            cam["tilt"] = max(-config.TILT_LIMITE, min(config.TILT_LIMITE, cam["tilt"]))
+
     def _registrar_camera(self, subtopico, valor, texto, agora):
         cam = self.camera
+        self._andar_camera(agora)  # fecha o movimento anterior antes de aplicar o novo comando
         comando = interpretar_comando_camera(subtopico, valor)
         cam["recebidos"] += 1
         cam["ultimo"] = agora
@@ -253,12 +266,17 @@ class EstadoCasa:
 
         tipo = comando["tipo"]
         if tipo == "mover":
-            cam["pan"] += comando["dx"] * config.PASSO_GRAUS
-            cam["tilt"] += comando["dy"] * config.PASSO_GRAUS
+            # A mensagem só chega quando o joystick muda: a câmera anda até chegar o "centro"
+            cam["vx"] = max(-1.0, min(1.0, comando["dx"]))
+            cam["vy"] = max(-1.0, min(1.0, comando["dy"]))
+        elif tipo == "parado":
+            cam["vx"] = cam["vy"] = 0.0
         elif tipo == "absoluto":
+            cam["vx"] = cam["vy"] = 0.0
             cam["pan"] = comando.get("pan", cam["pan"])
             cam["tilt"] = comando.get("tilt", cam["tilt"])
         elif tipo == "centro":
+            cam["vx"] = cam["vy"] = 0.0
             cam["pan"], cam["tilt"] = 0.0, 0.0
 
         cam["pan"] = max(-config.PAN_LIMITE, min(config.PAN_LIMITE, cam["pan"]))
@@ -280,6 +298,7 @@ class EstadoCasa:
         agora = time.time()
         with self._lock:
             self._verificar_offline(agora)
+            self._andar_camera(agora)
             comodos = []
             for slug, c in self.comodos.items():
                 comodos.append({
@@ -297,7 +316,7 @@ class EstadoCasa:
                 "total_mensagens": self.total_mensagens,
                 "comodos": comodos,
                 "camera": {
-                    "pan": cam["pan"], "tilt": cam["tilt"],
+                    "pan": cam["pan"], "tilt": cam["tilt"], "vx": cam["vx"], "vy": cam["vy"],
                     "ultimo": cam["ultimo"], "recebidos": cam["recebidos"],
                     "historico": [dict(h) for h in cam["historico"]],
                 },

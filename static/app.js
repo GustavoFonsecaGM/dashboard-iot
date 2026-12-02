@@ -231,8 +231,17 @@ function renderCamera(cam, dados) {
   texto($("cam-v"), `${menos(FORMATO.graus.format(Math.round(cam.tilt)))}°`);
   texto($("cam-v-nota"), direcao(cam.tilt, "para cima", "para baixo"));
 
+  // Enquanto o joystick está empurrado a câmera anda; o topo do painel mostra para onde
+  const sentidos = [];
+  if (cam.vy > 0.1) sentidos.push("para cima");
+  if (cam.vy < -0.1) sentidos.push("para baixo");
+  if (cam.vx > 0.1) sentidos.push("para a direita");
+  if (cam.vx < -0.1) sentidos.push("para a esquerda");
   const ultimo = cam.historico[0];
-  texto($("cam-ultimo"), ultimo
+  const nota = $("cam-ultimo");
+  nota.classList.toggle("movendo", sentidos.length > 0);
+  if (sentidos.length) texto(nota, `Movendo ${sentidos.join(" e ")}`);
+  else texto(nota, ultimo
     ? `Último comando: ${ultimo.descricao.toLowerCase()}, ${tempoDesde(dados.agora - ultimo.ts)}`
     : "Nenhum comando recebido");
 }
